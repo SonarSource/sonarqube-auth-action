@@ -21,6 +21,8 @@ import { resolveTarget } from "./hosts.js";
 
 const SECONDS_PER_MINUTE = 60;
 const SUMMARY_HEADING_LEVEL = 3;
+const MIN_TOKEN_LIFETIME_MINUTES = 1;
+const MAX_TOKEN_LIFETIME_MINUTES = 120;
 
 async function requestOidcToken(core, audience) {
   if (!process.env.ACTIONS_ID_TOKEN_REQUEST_URL) {
@@ -61,6 +63,20 @@ async function writeSummary(core, target, result) {
   }
 }
 
+function parseTokenLifetime(core) {
+  const raw = core.getInput("token-lifetime-minutes").trim();
+  if (raw === "") {
+    return undefined;
+  }
+  const minutes = /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
+  if (!(minutes >= MIN_TOKEN_LIFETIME_MINUTES && minutes <= MAX_TOKEN_LIFETIME_MINUTES)) {
+    throw new Error(
+      `Invalid token-lifetime-minutes '${raw}': it must be an integer between ${MIN_TOKEN_LIFETIME_MINUTES} and ${MAX_TOKEN_LIFETIME_MINUTES}.`,
+    );
+  }
+  return minutes;
+}
+
 function describeExpiry(result) {
   if (result.expiresIn === undefined) {
     return "";
@@ -77,10 +93,11 @@ export async function run(core, { fetchFn, sleepFn } = {}) {
     });
     const exportEnv = core.getBooleanInput("export-env");
     const projectKey = core.getInput("project-key").trim();
+    const requestedLifetimeMinutes = parseTokenLifetime(core);
 
     const subjectToken = await requestOidcToken(core, target.audience);
     const result = await exchangeToken(
-      { endpoint: target.endpoint, audience: target.audience, subjectToken, projectKey },
+      { endpoint: target.endpoint, audience: target.audience, subjectToken, projectKey, requestedLifetimeMinutes },
       { fetchFn, sleepFn, log: core.info },
     );
 

@@ -31,7 +31,7 @@ Continue to the [quick start](#quick-start) to configure authentication for your
 
 - **No secret to store.** No `SONAR_TOKEN` to create, copy into GitHub secrets, rotate, or leak.
 - **Not tied to a person.** No personal token expires, and none needs revoking when its owner leaves.
-- **Short-lived.** The ephemeral token lasts 30 minutes. If it is exposed in a log or a cache, it is of no use soon after.
+- **Short-lived.** The ephemeral token lasts 30 minutes by default, and up to 2 hours if your builds need it. If it is exposed in a log or a cache, it is of no use soon after.
 - **Least privilege.** This token can only analyze one project bound to the repository, not the whole organization.
 - **One line.** The action exports the ephemeral token as `SONAR_TOKEN`. The scan action and the SonarScanners need no extra setup.
   The outputs cover every other case.
@@ -137,10 +137,22 @@ jobs:
 ```
 
 With `export-env: true`, each auth step replaces `SONAR_TOKEN` for the steps that follow, so run each scan right after its own auth step.
-Because a token lasts 30 minutes, authenticate right before each scan.
+Because a token lasts 30 minutes by default, authenticate right before each scan, or request a longer lifetime with `token-lifetime-minutes`. See [Long-running builds](#long-running-builds).
 To scan the projects in parallel, use one job per project (or a matrix), each with its own auth step.
 
 If the repository is bound to a single project, you can leave `project-key` out.
+
+### Long-running builds
+
+An ephemeral token is valid for 30 minutes unless you ask for more. If a scan can start more than 30 minutes after the auth step, or the analysis itself runs longer, request a longer lifetime:
+
+```yaml
+      - uses: SonarSource/sonarqube-auth-action@v1
+        with:
+          token-lifetime-minutes: 90
+```
+
+The value is a number of minutes from 1 to 120. It must not exceed the maximum lifetime of your organization, which is 30 minutes until an organization administrator raises it (up to 120) in Organization settings > Analysis method > Secretless analysis. If the request exceeds that maximum, or is not an integer from 1 to 120, the step fails and the message explains why.
 
 ### SonarQube Cloud US and Australia
 
@@ -188,6 +200,7 @@ If you set `export-env: false`, pass the values to the scan yourself:
 | Input | Default | Description |
 |---|---|---|
 | `project-key` | | Key of the SonarQube Cloud project to get a token for. Required when the repository is bound to several projects (monorepo), optional otherwise. Must be a project bound to the repository. |
+| `token-lifetime-minutes` | `30` | Lifetime of the token, in minutes (integer from 1 to 120). Without it, the token is valid for 30 minutes. It cannot exceed the maximum an organization administrator set in Organization settings > Analysis method (30 to 120 minutes), otherwise the exchange fails. See [Long-running builds](#long-running-builds). |
 | `sonar-region` | `eu` | SonarQube Cloud region: `eu` (`https://sonarcloud.io`), `us` (`https://sonarqube.us`), or `au` (Australia, `https://sonarqube.au`). |
 | `sonar-api-base-url` | | Advanced, for testing on non-production environments only: API base URL of the environment to exchange the token with. Requires `oidc-audience`. Cannot be combined with `sonar-region`. Configure the scanner for the same environment separately. |
 | `oidc-audience` | | Advanced, for testing on non-production environments only: audience of the GitHub OIDC token expected by that environment. Requires `sonar-api-base-url`. |
@@ -204,7 +217,7 @@ If you set `export-env: false`, pass the values to the scan yourself:
 
 ## Security
 
-- The ephemeral token lasts 30 minutes. Run the action right before the scan, not at the start of a long job.
+- The ephemeral token lasts 30 minutes by default, or the `token-lifetime-minutes` you request. Run the action right before the scan, not at the start of a long job, and keep the lifetime as short as your build allows.
 - With `export-env: true`, every later step of the job can read `SONAR_TOKEN`, including third-party actions.
   If that matters to you, set `export-env: false` and pass the `sonar-token` output only to the steps that need it.
 - Workflows triggered by pull requests from forks do not get the `id-token: write` permission, which makes the action fail there.
@@ -219,6 +232,8 @@ If you set `export-env: false`, pass the values to the scan yourself:
 | `This repository is not bound to a SonarQube Cloud project` | Bind the repository to a project through the GitHub integration of SonarQube Cloud. |
 | `Project key '...' does not match any SonarCloud project bound to repository` | The `project-key` input is not one of the projects bound to the repository. Check the key for typos, and bind the project to the repository through the GitHub integration of SonarQube Cloud if needed. |
 | `is bound to 2 SonarCloud projects. Provide the project_key of the project to analyze.` (the number is the count of projects bound to the repository) | The repository is a monorepo and no `project-key` was given. Set the `project-key` input to the project this job scans. See [Monorepo](#monorepo). |
+| `Requested token lifetime of ... exceeds the maximum of ... minutes allowed` | The `token-lifetime-minutes` input is above the maximum set for your organization. An administrator can raise it in Organization settings > Analysis method, or you can request a shorter lifetime. |
+| `Invalid token-lifetime-minutes` | The input is not an integer from 1 to 120. |
 | `Unsupported sonar-region` | The region is not one of the supported SonarQube Cloud regions. Use `eu`, `us`, or `au`. |
 | `HTTP 403` from the scanner, right after a successful exchange | The organization IP allow list does not include the IP address of the runner. Add it, or use a runner with a fixed IP address. |
 

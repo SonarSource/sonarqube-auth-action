@@ -95,6 +95,35 @@ describe("exchangeToken", () => {
     assert.equal(calls[0].options.body.has("project_key"), false);
   });
 
+  it("sends the requested lifetime when given", async () => {
+    const { fetchFn, calls } = scriptedFetch(reply(200, SUCCESS_BODY));
+
+    await exchangeToken({ ...REQUEST, requestedLifetimeMinutes: 45 }, { fetchFn });
+
+    assert.equal(calls[0].options.body.get("requested_lifetime_minutes"), "45");
+  });
+
+  it("sends no lifetime field when none is requested", async () => {
+    const { fetchFn, calls } = scriptedFetch(reply(200, SUCCESS_BODY));
+
+    await exchangeToken(REQUEST, { fetchFn });
+
+    assert.equal(calls[0].options.body.has("requested_lifetime_minutes"), false);
+  });
+
+  it("reports the backend message when the requested lifetime exceeds the organization maximum", async () => {
+    const description =
+      "Requested token lifetime of 90 minutes exceeds the maximum of 30 minutes allowed for GitHub in organization acme. " +
+      "An organization administrator can raise it in Organization settings > Analysis method, or request a shorter lifetime.";
+    const { fetchFn, calls } = scriptedFetch(reply(400, { error: "invalid_request", error_description: description }));
+
+    await assert.rejects(
+      exchangeToken({ ...REQUEST, requestedLifetimeMinutes: 90 }, { fetchFn }),
+      (error) => error.message.endsWith(description),
+    );
+    assert.equal(calls.length, 1);
+  });
+
   it("reports the backend message when the project key is missing or unknown", async () => {
     const { fetchFn, calls } = scriptedFetch(
       reply(400, { error: "invalid_request", error_description: "Project key 'acme_other' does not match any bound project" }),

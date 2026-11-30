@@ -118,6 +118,54 @@ describe("run", () => {
     assert.equal(calls[0].options.body.has("project_key"), false);
   });
 
+  it("sends no lifetime when the input is not set", async () => {
+    const { core } = fakeCore();
+    const { fetchFn, calls } = replyingWith(200, SUCCESS_BODY);
+
+    await run(core, { fetchFn });
+
+    assert.equal(calls[0].options.body.has("requested_lifetime_minutes"), false);
+  });
+
+  for (const [input, expected] of [["45", "45"], [" 120 ", "120"], ["1", "1"]]) {
+    it(`requests a lifetime of ${expected} minutes for token-lifetime-minutes='${input}'`, async () => {
+      const { core, state } = fakeCore({ "token-lifetime-minutes": input });
+      const { fetchFn, calls } = replyingWith(200, { ...SUCCESS_BODY, expires_in: Number(expected) * 60 });
+
+      await run(core, { fetchFn });
+
+      assert.equal(state.failure, undefined);
+      assert.equal(calls[0].options.body.get("requested_lifetime_minutes"), expected);
+      assert.ok(state.infos.some((message) => message.endsWith(`valid for ${expected} minutes.`)));
+    });
+  }
+
+  for (const input of ["0", "121", "abc", "-5", "1.5", "30m", "1e1"]) {
+    it(`fails before any HTTP call for token-lifetime-minutes='${input}'`, async () => {
+      const { core, state } = fakeCore({ "token-lifetime-minutes": input });
+      const { fetchFn, calls } = replyingWith(200, SUCCESS_BODY);
+
+      await run(core, { fetchFn });
+
+      assert.match(state.failure, /Invalid token-lifetime-minutes .* integer between 1 and 120/);
+      assert.equal(calls.length, 0);
+      assert.deepEqual(state.idTokenAudiences, []);
+      assert.deepEqual(state.env, {});
+    });
+  }
+
+  it("surfaces the server explanation when the requested lifetime exceeds the organization maximum", async () => {
+    const description = "Requested token lifetime of 90 minutes exceeds the maximum of 30 minutes allowed for GitHub in organization acme.";
+    const { core, state } = fakeCore({ "token-lifetime-minutes": "90" });
+    const { fetchFn, calls } = replyingWith(400, { error: "invalid_request", error_description: description });
+
+    await run(core, { fetchFn });
+
+    assert.ok(state.failure.endsWith(description));
+    assert.equal(calls.length, 1);
+    assert.deepEqual(state.outputs, {});
+  });
+
   it("never prints the token", async () => {
     const { core, state } = fakeCore();
     const { fetchFn } = replyingWith(200, SUCCESS_BODY);

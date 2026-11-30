@@ -90,7 +90,7 @@ function describeRejection(status, body) {
   }
 }
 
-async function postExchange(fetchFn, { endpoint, audience, subjectToken, projectKey }) {
+async function postExchange(fetchFn, { endpoint, audience, subjectToken, projectKey, requestedLifetimeMinutes }) {
   const form = new URLSearchParams({
     grant_type: GRANT_TYPE,
     subject_token: subjectToken,
@@ -99,6 +99,9 @@ async function postExchange(fetchFn, { endpoint, audience, subjectToken, project
   });
   if (projectKey) {
     form.set("project_key", projectKey);
+  }
+  if (requestedLifetimeMinutes !== undefined) {
+    form.set("requested_lifetime_minutes", String(requestedLifetimeMinutes));
   }
   const response = await fetchFn(endpoint, {
     method: "POST",
