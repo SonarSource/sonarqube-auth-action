@@ -157,7 +157,7 @@ If a scan can start more than 30 minutes after the auth step, or the analysis it
 
 The value is a number of minutes from 1 to 120.
 It must not exceed the maximum lifetime of your organization, which is 30 minutes until an organization administrator raises it
-(up to 120) in Organization settings > Analysis method > Secretless analysis.
+(up to 120) in Administration > Organization settings > Analysis (Secretless analysis section).
 If the request exceeds that maximum, or is not an integer from 1 to 120, the step fails and the message explains why.
 
 ### SonarQube Cloud US and Australia
@@ -206,7 +206,7 @@ If you set `export-env: false`, pass the values to the scan yourself:
 | Input | Default | Description |
 |---|---|---|
 | `project-key` | | Key of the SonarQube Cloud project to get a token for. Required when the repository is bound to several projects (monorepo), optional otherwise. Must be a project bound to the repository. |
-| `token-lifetime-minutes` | `30` | Lifetime of the token, in minutes (integer from 1 to 120). Without it, the token is valid for 30 minutes. It cannot exceed the maximum an organization administrator set in Organization settings > Analysis method (30 to 120 minutes), otherwise the exchange fails. See [Long-running builds](#long-running-builds). |
+| `token-lifetime-minutes` | `30` | Lifetime of the token, in minutes (integer from 1 to 120). Without it, the token is valid for 30 minutes. It cannot exceed the maximum an organization administrator set in Administration > Organization settings > Analysis (30 to 120 minutes), otherwise the exchange fails. See [Long-running builds](#long-running-builds). |
 | `sonar-region` | `eu` | SonarQube Cloud region: `eu` (`https://sonarcloud.io`), `us` (`https://sonarqube.us`), or `au` (Australia, `https://sonarqube.au`). |
 | `sonar-api-base-url` | | Advanced, for testing on non-production environments only: API base URL of the environment to exchange the token with. Requires `oidc-audience`. Cannot be combined with `sonar-region`. Configure the scanner for the same environment separately. |
 | `oidc-audience` | | Advanced, for testing on non-production environments only: audience of the GitHub OIDC token expected by that environment. Requires `sonar-api-base-url`. |
@@ -239,7 +239,7 @@ If you set `export-env: false`, pass the values to the scan yourself:
 | `This repository is not bound to a SonarQube Cloud project` | Bind the repository to a project through the GitHub integration of SonarQube Cloud. |
 | `Project key '...' does not match any SonarCloud project bound to repository` | The `project-key` input is not one of the projects bound to the repository. Check the key for typos, and bind the project to the repository through the GitHub integration of SonarQube Cloud if needed. |
 | `is bound to 2 SonarCloud projects. Provide the project_key of the project to analyze.` (the number is the count of projects bound to the repository) | The repository is a monorepo and no `project-key` was given. Set the `project-key` input to the project this job scans. See [Monorepo](#monorepo). |
-| `Requested token lifetime of ... exceeds the maximum of ... minutes allowed` | The `token-lifetime-minutes` input is above the maximum set for your organization. An administrator can raise it in Organization settings > Analysis method, or you can request a shorter lifetime. |
+| `Requested token lifetime of ... exceeds the maximum of ... minutes allowed` | The `token-lifetime-minutes` input is above the maximum set for your organization. An administrator can raise it in Administration > Organization settings > Analysis, or you can request a shorter lifetime. |
 | `Invalid token-lifetime-minutes` | The input is not an integer from 1 to 120. |
 | `Unsupported sonar-region` | The region is not one of the supported SonarQube Cloud regions. Use `eu`, `us`, or `au`. |
 | `HTTP 403` from the scanner, right after a successful exchange | The organization IP allow list does not include the IP address of the runner. Add it, or use a runner with a fixed IP address. |

@@ -114,7 +114,7 @@ describe("exchangeToken", () => {
   it("reports the backend message when the requested lifetime exceeds the organization maximum", async () => {
     const description =
       "Requested token lifetime of 90 minutes exceeds the maximum of 30 minutes allowed for GitHub in organization acme. " +
-      "An organization administrator can raise it in Organization settings > Analysis method, or request a shorter lifetime.";
+      "An organization administrator can raise it in Administration > Organization settings > Analysis, or request a shorter lifetime.";
     const { fetchFn, calls } = scriptedFetch(reply(400, { error: "invalid_request", error_description: description }));
 
     await assert.rejects(

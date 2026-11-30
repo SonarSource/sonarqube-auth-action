@@ -19,7 +19,7 @@ inputs:
     description: >
       Lifetime of the token, in minutes (integer from 1 to 120). Optional: the token is valid for 30 minutes by default.
       Builds that run longer can request up to the maximum that an organization administrator set in
-      Organization settings > Analysis method (30 to 120 minutes). The exchange fails if the request exceeds that maximum.
+      Administration > Organization settings > Analysis (30 to 120 minutes). The exchange fails if the request exceeds that maximum.
     required: false
   sonar-api-base-url:
     description: >
