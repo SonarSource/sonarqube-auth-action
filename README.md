@@ -146,7 +146,8 @@ If the repository is bound to a single project, you can leave `project-key` out.
 
 ### Long-running builds
 
-An ephemeral token is valid for 30 minutes unless you ask for more. If a scan can start more than 30 minutes after the auth step, or the analysis itself runs longer, request a longer lifetime:
+An ephemeral token is valid for 30 minutes unless you ask for more.
+If a scan can start more than 30 minutes after the auth step, or the analysis itself runs longer, request a longer lifetime:
 
 ```yaml
       - uses: SonarSource/sonarqube-auth-action@v1
