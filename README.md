@@ -31,7 +31,9 @@ Continue to the [quick start](#quick-start) to configure authentication for your
 
 - **No secret to store.** No `SONAR_TOKEN` to create, copy into GitHub secrets, rotate, or leak.
 - **Not tied to a person.** No personal token expires, and none needs revoking when its owner leaves.
-- **Short-lived.** The ephemeral token lasts 30 minutes. If it is exposed in a log or a cache, it is of no use soon after.
+- **Short-lived.** The ephemeral token lasts 30 minutes by default.
+  A project administrator can change this from 30 to 120 minutes in the project's **Administration > Analysis method**.
+  If the token is exposed in a log or a cache, it is of no use soon after.
 - **Least privilege.** This token can only analyze one project bound to the repository, not the whole organization.
 - **One line.** The action exports the ephemeral token as `SONAR_TOKEN`. The scan action and the SonarScanners need no extra setup.
   The outputs cover every other case.
@@ -137,7 +139,7 @@ jobs:
 ```
 
 With `export-env: true`, each auth step replaces `SONAR_TOKEN` for the steps that follow, so run each scan right after its own auth step.
-Because a token lasts 30 minutes, authenticate right before each scan.
+Because a token is short-lived (30 minutes by default, see [Security](#security)), authenticate right before each scan.
 To scan the projects in parallel, use one job per project (or a matrix), each with its own auth step.
 
 If the repository is bound to a single project, you can leave `project-key` out.
@@ -204,7 +206,9 @@ If you set `export-env: false`, pass the values to the scan yourself:
 
 ## Security
 
-- The ephemeral token lasts 30 minutes. Run the action right before the scan, not at the start of a long job.
+- The ephemeral token lasts 30 minutes by default.
+  A project administrator can change this from 30 to 120 minutes in the project's **Administration > Analysis method**.
+  Run the action right before the scan, not at the start of a long job.
 - With `export-env: true`, every later step of the job can read `SONAR_TOKEN`, including third-party actions.
   If that matters to you, set `export-env: false` and pass the `sonar-token` output only to the steps that need it.
 - Workflows triggered by pull requests from forks do not get the `id-token: write` permission, which makes the action fail there.
