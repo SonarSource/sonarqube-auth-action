@@ -21,13 +21,11 @@ jobs:
         with:
           version: ${{ github.ref_name }}
 
-      - name: Update tags
+      - name: Update branches
         env:
           MAJOR: ${{ steps.version.outputs.major }}
           MINOR: ${{ steps.version.outputs.minor }}
         run: |
-          for t in "v${MAJOR}" "v${MAJOR}.${MINOR}"; do
-            git tag -f "$t"
-            git push origin ":$t" 2>/dev/null || true
-            git push origin "$t"
+          for b in "v${MAJOR}" "v${MAJOR}.${MINOR}"; do
+            git push origin "${GITHUB_SHA}:refs/heads/${b}"
           done
